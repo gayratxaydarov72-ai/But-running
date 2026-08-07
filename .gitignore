@@ -1,0 +1,57 @@
+# --- Maxfiy ma'lumotlar (HECH QACHON gitga chiqmasin) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# --- Virtual environment ---
+venv/
+env/
+ENV/
+.venv/
+
+# --- Ma'lumotlar bazasi va vaqtinchalik fayllar ---
+*.db
+*.sqlite
+*.sqlite3
+bot_database.db
+downloads/*
+!downloads/.gitkeep
+
+# --- Loglar ---
+*.log
+logs/
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Test / cache ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage

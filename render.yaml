@@ -1,0 +1,33 @@
+# Render.com Blueprint — "New +" → "Blueprint" → shu repo'ni tanlang,
+# yoki qo'lda "Web Service" yaratib quyidagi sozlamalarni kiriting.
+services:
+  - type: web
+    name: ai-multimedia-youtube-hub-bot
+    env: python
+    plan: free
+    buildCommand: "apt-get update && apt-get install -y ffmpeg && pip install -r requirements.txt"
+    startCommand: "python main.py"
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_TEXT_MODEL
+        value: gemini-1.5-flash
+      - key: GEMINI_VISION_MODEL
+        value: gemini-1.5-flash
+      - key: DB_PATH
+        value: bot_database.db
+      - key: YOUTUBE_ANALYSER_BOT
+        value: YTchannelAnalyserXss_bot
+      - key: MAX_VIDEO_SIZE_MB
+        value: "50"
+      - key: MAX_AUDIO_SIZE_MB
+        value: "50"
+      - key: DOWNLOAD_DIR
+        value: downloads
+      - key: LOG_LEVEL
+        value: INFO
+      # PORT ni Render o'zi avtomatik beradi — qo'lda kiritish shart emas.

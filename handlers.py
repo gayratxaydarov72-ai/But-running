@@ -241,7 +241,7 @@ async def handle_ai_chat_message(message: Message, state: FSMContext, bot: Bot):
 
 async def _send_long_message(message: Message, text: str, chunk_size: int = 4000):
     for i in range(0, len(text), chunk_size):
-        await message.answer(text[i : i + chunk_size], parse_mode="Markdown")
+        await message.answer(text[i : i + chunk_size],)
 
 
 # ==================================================================== #

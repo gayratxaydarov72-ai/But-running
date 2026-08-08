@@ -529,13 +529,13 @@ zip_service = ZipService()
 # ------------------------------------------------------------------ #
 class TTSService:
     """
-    Matnni ovozga aylantiradi fish-audio/s2.1-pro-free:free modeli orqali
+    Matnni ovozga aylantiradi fish-audio/s2.1-pro-free modeli orqali
     (OpenRouter /audio/speech endpoint). Kerak bo'lsa ffmpeg bilan
     ovoz effekti qo'shiladi (princess / pirate).
     """
 
-    MODEL = "fish-audio/s2.1-pro-free:free"
-    API_URL = "https://openrouter.ai/api/models?q=free&output_modalities=speech"
+    MODEL = "fish-audio/s2.1-pro-free" # OpenRouter API'da odatda oxiridagi :free shart emas
+    API_URL = "https://openrouter.ai/api/v1/audio/speech" # TO'G'RILANGAN MANZIL
 
     # Voice + prompt tag for each style
     VOICE_CONFIG = {
@@ -641,7 +641,6 @@ class TTSService:
                 except OSError:
                     pass
             return False, f"Kutilmagan xatolik: {e}"
-
 
 tts_service = TTSService()
 

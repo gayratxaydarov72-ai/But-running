@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # --- Google Gemini ---
     GEMINI_API_KEY: str
-    GEMINI_TEXT_MODEL: str = "gemini-3.5-flash-lite"  # 3.5-turbo is text-only, 3.5-flash is multimodal
+    GEMINI_TEXT_MODEL: str = "inclusionai/ling-3.0-tiny:free"  # 3.5-turbo is text-only, 3.5-flash is multimodal
     GEMINI_VISION_MODEL: str = "gemini-3.5-flash-lite"  # 1.5-flash is natively multimodal
 
     # --- Database ---

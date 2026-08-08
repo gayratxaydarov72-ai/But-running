@@ -25,7 +25,6 @@ from config import settings
 BTN_AI_CHAT = "🤖 AI Chat"
 BTN_VISION = "🖼 Rasm Yaratish"
 BTN_YOUTUBE = "🌐 YouTube Hub"
-BTN_TTS = "🎙 Ovoz yozish"
 BTN_HELP = "🆘 Yordam"
 BTN_STATS = "📊 Statistika"
 BTN_PREMIUM = "💎 Premium"
@@ -36,10 +35,9 @@ BTN_SETTINGS = "⚙️ Sozlamalar"
 def main_menu_kb() -> ReplyKeyboardMarkup:
     keyboard = [
         [KeyboardButton(text=BTN_AI_CHAT), KeyboardButton(text=BTN_VISION)],
-        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_TTS)],
+        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_PROFILE)],
         [KeyboardButton(text=BTN_HELP), KeyboardButton(text=BTN_STATS)],
-        [KeyboardButton(text=BTN_PREMIUM), KeyboardButton(text=BTN_PROFILE)],
-        [KeyboardButton(text=BTN_SETTINGS)],
+        [KeyboardButton(text=BTN_PREMIUM), KeyboardButton(text=BTN_SETTINGS)],
     ]
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True, is_persistent=True)
 
@@ -67,27 +65,7 @@ def youtube_hub_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
 
 
-# ------------------------------------------------------------------ #
-# TTS Voice style inline keyboard
-# ------------------------------------------------------------------ #
-CB_VOICE_PREFIX = "voice_"
 
-VOICE_STYLES = {
-    "princess": "👩 Ayol Ovozi (Princess)",
-    "pirate": "🏴‍☠️ Erkak Ovozi (Pirate)",
-    "chipmunk": "🐿 Burunduk (Chipmunk)",
-    "monster": "👹 Maxluq (Monster)",
-    "normal": "🎙 Asl Ovoz (Normal)",
-}
-
-
-def voice_style_kb() -> InlineKeyboardMarkup:
-    rows = []
-    for key, label in VOICE_STYLES.items():
-        rows.append(
-            [InlineKeyboardButton(text=label, callback_data=f"{CB_VOICE_PREFIX}{key}")]
-        )
-    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 # ------------------------------------------------------------------ #

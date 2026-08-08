@@ -15,7 +15,7 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_TEXT_MODEL
-        value: google/gemini-2.0-flash-lite-preview-02-05:free
+        value: google/gemini-2.0-flash-exp:free
       - key: DB_PATH
         value: bot_database.db
       - key: YOUTUBE_ANALYSER_BOT

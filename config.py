@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # --- OpenRouter ---
     OPENROUTER_API_KEY: str
-    OPENROUTER_TEXT_MODEL: str = "google/gemini-2.0-flash-lite-preview-02-05:free"  # default free model
+    OPENROUTER_TEXT_MODEL: str = "google/gemini-2.0-flash-exp:free"  # default free model
 
     # --- Database ---
     DB_PATH: str = "bot_database.db"

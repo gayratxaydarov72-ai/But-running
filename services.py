@@ -18,6 +18,7 @@ import os
 import re
 import uuid
 import zipfile
+import yt_dlp
 from dataclasses import dataclass, field
 
 import urllib.parse

@@ -535,7 +535,7 @@ class TTSService:
     """
 
     MODEL = "fish-audio/s2.1-pro-free:free"
-    API_URL = "https://openrouter.ai/api/v1/audio/speech"
+    API_URL = "https://openrouter.ai/api/models?q=free&output_modalities=speech"
 
     # Voice + prompt tag for each style
     VOICE_CONFIG = {

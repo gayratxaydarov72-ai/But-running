@@ -48,7 +48,7 @@ from keyboards import (
     voice_style_kb,
     youtube_hub_kb,
 )
-from services import openrouter_service, tts_service, wants_file_output, youtube_service, zip_service
+from services import openrouter_service, voice_modifier_service, wants_file_output, youtube_service, zip_service
 
 logger = logging.getLogger(__name__)
 
@@ -72,9 +72,9 @@ class YouTubeStates(StatesGroup):
     waiting_summary_url = State()
 
 
-class TTSStates(StatesGroup):
+class VoiceModifierStates(StatesGroup):
     waiting_voice_style = State()
-    waiting_text = State()
+    waiting_voice = State()
 
 
 class AdminStates(StatesGroup):
@@ -128,7 +128,7 @@ async def show_help(message: Message):
         "\"zip/fayl\" desangiz tayyor loyiha arxivi olasiz.\n"
         "🖼 Rasm Yaratish — matn yozib rasm generatsiya qiling.\n"
         "🌐 YouTube Hub — video/audio qidirish, yuklash va konspekt.\n"
-        "🎙 Ovoz yozish — matn yozib ovozli xabarga aylantiring (Princess/Pirate ovoz effektlari).\n"
+        "🎙 Ovoz yozish — botga ovozli xabar yuborib, uning ovozini o'zgartirish (Princess/Pirate).\n"
         "👤 Profil — statistikangiz.\n"
         "⚙️ Sozlamalar — AI xarakterini tanlang.",
         parse_mode="HTML",
@@ -436,11 +436,11 @@ def _safe_remove(path: str | None):
 
 
 # ==================================================================== #
-# TTS (OVOZ YOZISH)
+# VOICE MODIFIER (OVOZNI O'ZGARTIRISH)
 # ==================================================================== #
 @router.message(F.text == BTN_TTS)
-async def start_tts(message: Message, state: FSMContext):
-    await state.set_state(TTSStates.waiting_voice_style)
+async def start_voice_modifier(message: Message, state: FSMContext):
+    await state.set_state(VoiceModifierStates.waiting_voice_style)
     await message.answer(
         "🎙 <b>Ovoz yozish</b>\n\nAvval ovoz turini tanlang:",
         reply_markup=voice_style_kb(),
@@ -449,56 +449,74 @@ async def start_tts(message: Message, state: FSMContext):
 
 
 @router.callback_query(F.data.startswith(CB_VOICE_PREFIX))
-async def tts_select_voice(callback: CallbackQuery, state: FSMContext):
+async def voice_modifier_select_style(callback: CallbackQuery, state: FSMContext):
     voice_key = callback.data.removeprefix(CB_VOICE_PREFIX)
     if voice_key not in VOICE_STYLES:
         await callback.answer("Noma'lum ovoz turi", show_alert=True)
         return
     await state.update_data(voice_style=voice_key)
-    await state.set_state(TTSStates.waiting_text)
+    await state.set_state(VoiceModifierStates.waiting_voice)
     await callback.message.answer(
         f"✅ Ovoz tanlandi: {VOICE_STYLES[voice_key]}\n\n"
-        "Endi ovozga aylantirmoqchi bo'lgan matnni yozing:",
+        "Endi menga <b>ovozli xabar (voice)</b> yuboring:",
         reply_markup=cancel_kb(),
+        parse_mode="HTML"
     )
     await callback.answer()
 
 
-@router.message(StateFilter(TTSStates.waiting_text), F.text, ~F.text.startswith("/"))
-async def tts_generate(message: Message, state: FSMContext, bot: Bot):
+@router.message(StateFilter(VoiceModifierStates.waiting_voice), F.voice)
+async def voice_modifier_process(message: Message, state: FSMContext, bot: Bot):
     if await _is_user_banned(message.from_user.id):
         await message.answer("🚫 Siz botdan foydalanishdan bloklangansiz.")
         return
 
     data = await state.get_data()
     voice_style = data.get("voice_style", "normal")
-    text = message.text
-
-    if len(text) > 5000:
-        await message.answer("❌ Matn juda uzun (maksimum 5000 ta belgi).")
+    
+    if message.voice.duration > 300:
+        await message.answer("❌ Ovozli xabar juda uzun (maksimum 5 daqiqa).")
         return
 
-    await message.answer("⏳ Ovoz yaratilmoqda, kuting...")
+    await message.answer("⏳ Ovoz o'zgartirilmoqda, kuting...")
+    
+    import uuid
+    temp_id = uuid.uuid4().hex[:8]
+    input_ogg = os.path.join(settings.DOWNLOAD_DIR, f"input_voice_{temp_id}.ogg")
+    
+    try:
+        # Download the voice message
+        await bot.download(message.voice.file_id, destination=input_ogg)
+        
+        async with ChatActionSender.record_voice(chat_id=message.chat.id, bot=bot):
+            success, result = await voice_modifier_service.modify_voice(input_ogg, voice_style)
 
-    async with ChatActionSender.record_voice(chat_id=message.chat.id, bot=bot):
-        success, result = await tts_service.generate_voice(text, voice_style)
+        if not success:
+            await message.answer(f"❌ {result}")
+        else:
+            try:
+                await message.answer_voice(
+                    FSInputFile(result),
+                    caption=f"🎙 {VOICE_STYLES.get(voice_style, 'Normal')} ovoziga o'zgartirildi",
+                )
+            except TelegramBadRequest as e:
+                await message.answer(f"❌ Ovozni yuborishda xatolik: {e}")
+            finally:
+                _safe_remove(result)
+    except Exception as e:
+        logger.exception("Voice download failed")
+        await message.answer(f"❌ Xatolik yuz berdi: {e}")
+    finally:
+        _safe_remove(input_ogg)
 
-    if not success:
-        await message.answer(f"❌ {result}")
-    else:
-        try:
-            await message.answer_voice(
-                FSInputFile(result),
-                caption=f"🎙 {VOICE_STYLES.get(voice_style, 'Normal')} ovozida",
-            )
-        except TelegramBadRequest as e:
-            await message.answer(f"❌ Ovozni yuborishda xatolik: {e}")
-        finally:
-            _safe_remove(result)
-
-    await db.log_request(message.from_user.id, "tts")
+    await db.log_request(message.from_user.id, "voice_modifier")
     await state.clear()
     await message.answer("Bosh menyu:", reply_markup=main_menu_kb())
+
+
+@router.message(StateFilter(VoiceModifierStates.waiting_voice))
+async def voice_modifier_wrong_type(message: Message):
+    await message.answer("Iltimos, menga matn emas, <b>ovozli xabar (voice)</b> yuboring.", parse_mode="HTML")
 
 
 # ==================================================================== #

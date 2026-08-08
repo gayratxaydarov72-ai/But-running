@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # --- OpenRouter ---
     OPENROUTER_API_KEY: str
     OPENROUTER_TEXT_MODEL: str = "google/gemma-2-9b-it:free"  # default free model
+    TTS_MODEL: str = "fish-audio/s2.1-pro-free:free"  # TTS model
 
     # --- Database ---
     DB_PATH: str = "bot_database.db"

@@ -522,3 +522,126 @@ class ZipService:
 
 
 zip_service = ZipService()
+
+
+# ------------------------------------------------------------------ #
+# TTS (Text-to-Speech) service using Fish Audio via OpenRouter
+# ------------------------------------------------------------------ #
+class TTSService:
+    """
+    Matnni ovozga aylantiradi fish-audio/s2.1-pro-free:free modeli orqali
+    (OpenRouter /audio/speech endpoint). Kerak bo'lsa ffmpeg bilan
+    ovoz effekti qo'shiladi (princess / pirate).
+    """
+
+    MODEL = "fish-audio/s2.1-pro-free:free"
+    API_URL = "https://openrouter.ai/api/v1/audio/speech"
+
+    # Voice + prompt tag for each style
+    VOICE_CONFIG = {
+        "princess": {"voice": "shimmer", "tag": "[sweet gentle princess voice] "},
+        "pirate": {"voice": "fable", "tag": "[gruff tough pirate voice] "},
+        "normal": {"voice": "alloy", "tag": ""},
+    }
+
+    # ffmpeg filter chains for extra pitch effects
+    VOICE_EFFECTS = {
+        "princess": "asetrate=48000*1.2,aresample=48000,atempo=0.95",
+        "pirate": "asetrate=48000*0.8,aresample=48000,atempo=1.05",
+        "normal": None,
+    }
+
+    async def generate_voice(self, text: str, style: str = "normal") -> tuple[bool, str]:
+        """
+        Returns (success, file_path_or_error).
+        file_path points to an .ogg opus file ready for Telegram voice messages.
+        """
+        import httpx
+
+        temp_id = uuid.uuid4().hex[:8]
+        raw_mp3 = os.path.join(settings.DOWNLOAD_DIR, f"tts_raw_{temp_id}.mp3")
+        output_ogg = os.path.join(settings.DOWNLOAD_DIR, f"tts_{temp_id}.ogg")
+
+        config = self.VOICE_CONFIG.get(style, self.VOICE_CONFIG["normal"])
+
+        try:
+            # 1. Fish Audio via OpenRouter: text -> mp3
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    self.API_URL,
+                    headers={
+                        "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": self.MODEL,
+                        "input": config["tag"] + text,
+                        "voice": config["voice"],
+                    },
+                )
+
+                if response.status_code != 200:
+                    logger.error("Fish Audio TTS error: %s %s", response.status_code, response.text[:300])
+                    return False, f"TTS xatolik (Fish Audio): {response.status_code} - {response.text[:200]}"
+
+                # Response is raw audio bytes (mp3)
+                with open(raw_mp3, "wb") as f:
+                    f.write(response.content)
+
+            if not os.path.exists(raw_mp3) or os.path.getsize(raw_mp3) < 100:
+                return False, "TTS audio fayli yaratilmadi yoki bo'sh."
+
+            # 2. ffmpeg: apply voice effect + convert to ogg/opus for Telegram
+            effect = self.VOICE_EFFECTS.get(style)
+
+            if effect:
+                cmd = [
+                    "ffmpeg", "-y", "-i", raw_mp3,
+                    "-af", effect,
+                    "-c:a", "libopus", "-b:a", "64k",
+                    "-application", "voip",
+                    output_ogg,
+                ]
+            else:
+                cmd = [
+                    "ffmpeg", "-y", "-i", raw_mp3,
+                    "-c:a", "libopus", "-b:a", "64k",
+                    "-application", "voip",
+                    output_ogg,
+                ]
+
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _, stderr = await proc.communicate()
+
+            if proc.returncode != 0:
+                logger.error("ffmpeg TTS error: %s", stderr.decode(errors="ignore"))
+                return False, f"Ovozni qayta ishlashda xatolik (ffmpeg): {stderr.decode(errors='ignore')[:200]}"
+
+            # cleanup raw mp3
+            try:
+                os.remove(raw_mp3)
+            except OSError:
+                pass
+
+            if not os.path.exists(output_ogg):
+                return False, "Yakuniy audio fayli yaratilmadi."
+
+            return True, output_ogg
+
+        except Exception as e:
+            logger.exception("TTS generation failed")
+            # cleanup
+            for f in [raw_mp3, output_ogg]:
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+            return False, f"Kutilmagan xatolik: {e}"
+
+
+tts_service = TTSService()
+

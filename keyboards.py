@@ -20,11 +20,12 @@ from aiogram.types import (
 from config import settings
 
 # ------------------------------------------------------------------ #
-# Main persistent reply keyboard (4 rows x 2 buttons)
+# Main persistent reply keyboard (5 rows x 2 buttons)
 # ------------------------------------------------------------------ #
 BTN_AI_CHAT = "🤖 AI Chat"
 BTN_VISION = "🖼 Rasm Yaratish"
 BTN_YOUTUBE = "🌐 YouTube Hub"
+BTN_TTS = "🎙 Ovoz yozish"
 BTN_HELP = "🆘 Yordam"
 BTN_STATS = "📊 Statistika"
 BTN_PREMIUM = "💎 Premium"
@@ -35,9 +36,10 @@ BTN_SETTINGS = "⚙️ Sozlamalar"
 def main_menu_kb() -> ReplyKeyboardMarkup:
     keyboard = [
         [KeyboardButton(text=BTN_AI_CHAT), KeyboardButton(text=BTN_VISION)],
-        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_HELP)],
-        [KeyboardButton(text=BTN_STATS), KeyboardButton(text=BTN_PREMIUM)],
-        [KeyboardButton(text=BTN_PROFILE), KeyboardButton(text=BTN_SETTINGS)],
+        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_TTS)],
+        [KeyboardButton(text=BTN_HELP), KeyboardButton(text=BTN_STATS)],
+        [KeyboardButton(text=BTN_PREMIUM), KeyboardButton(text=BTN_PROFILE)],
+        [KeyboardButton(text=BTN_SETTINGS)],
     ]
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True, is_persistent=True)
 
@@ -63,6 +65,27 @@ def youtube_hub_kb() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="📝 Video Konspekt / Summary", callback_data=CB_YT_SUMMARY)],
     ]
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
+
+
+# ------------------------------------------------------------------ #
+# TTS Voice style inline keyboard
+# ------------------------------------------------------------------ #
+CB_VOICE_PREFIX = "voice_"
+
+VOICE_STYLES = {
+    "princess": "👸 Princess",
+    "pirate": "🏴‍☠️ Pirate",
+    "normal": "🎙 Normal",
+}
+
+
+def voice_style_kb() -> InlineKeyboardMarkup:
+    rows = []
+    for key, label in VOICE_STYLES.items():
+        rows.append(
+            [InlineKeyboardButton(text=label, callback_data=f"{CB_VOICE_PREFIX}{key}")]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 # ------------------------------------------------------------------ #

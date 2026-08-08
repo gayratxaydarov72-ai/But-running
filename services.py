@@ -516,7 +516,15 @@ class ZipService:
         for i, (lang, code) in enumerate(matches, start=1):
             ext = ext_map.get(lang.lower().strip(), "txt")
             name = "main.py" if (ext == "py" and i == 1 and len(matches) == 1) else f"file_{i}.{ext}"
-            files[name] # ------------------------------------------------------------------ #
+            files[name] = code.strip()
+
+        return files
+
+
+zip_service = ZipService()
+
+
+# ------------------------------------------------------------------ #
 # Voice Modifier service (ffmpeg)
 # ------------------------------------------------------------------ #
 class VoiceModifierService:

@@ -73,9 +73,11 @@ def youtube_hub_kb() -> InlineKeyboardMarkup:
 CB_VOICE_PREFIX = "voice_"
 
 VOICE_STYLES = {
-    "princess": "👸 Princess",
-    "pirate": "🏴‍☠️ Pirate",
-    "normal": "🎙 Normal",
+    "princess": "👩 Ayol Ovozi (Princess)",
+    "pirate": "🏴‍☠️ Erkak Ovozi (Pirate)",
+    "chipmunk": "🐿 Burunduk (Chipmunk)",
+    "monster": "👹 Maxluq (Monster)",
+    "normal": "🎙 Asl Ovoz (Normal)",
 }
 
 

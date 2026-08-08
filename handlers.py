@@ -199,7 +199,8 @@ async def start_ai_chat(message: Message, state: FSMContext):
     await state.update_data(history=[])
     await message.answer(
         "🤖 AI Chat rejimi yoqildi. Savolingizni yozing.\n"
-        "Kod/loyiha va uni <b>zip/fayl</b> qilib yuborishimni xohlasangiz, shunday deb yozing 😉\n\n"
+        "Kod/loyiha va uni <b>zip/fayl</b> qilib yuborishimni xohlasangiz, shunday deb yozing 😉\n\n " 
+        "bot bir oz sekin ulanishni kuting😉"
         f"Chiqish uchun: {CANCEL_TEXT}",
         reply_markup=cancel_kb(),
         parse_mode="HTML",

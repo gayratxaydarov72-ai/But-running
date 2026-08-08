@@ -534,9 +534,12 @@ class VoiceModifierService:
     """
 
     # FFmpeg filterlari orqali ovozni xohlagancha o'zgartiramiz
+    # rubberband orqali xuddi Instagram/TikTok dagi sifatli effektlarga o'xshatish
     VOICE_EFFECTS = {
-        "princess": "asetrate=48000*1.25,aresample=48000,atempo=0.95", # Nochiroq/qiz boladek
-        "pirate": "asetrate=48000*0.75,aresample=48000,atempo=1.05",    # Yo'g'on pirat ovozi
+        "princess": "rubberband=pitch=1.25:formant=shifted", # Ayol ovozi (not chipmunk)
+        "pirate": "rubberband=pitch=0.8",                    # Erkak ovozi / Yo'g'on
+        "chipmunk": "rubberband=pitch=1.8",                  # Burunduk (Chipmunk)
+        "monster": "rubberband=pitch=0.5",                   # Maxluq
         "normal": None,
     }
 

@@ -79,6 +79,7 @@ PERSONAS = {
     "romantic": "💕 Romantic",
     "urushqoq": "⚔️ Urushqoq",
     "Kamsituvchi": "😏 Kamsituvchi",
+    "Sexy": "🔞 Sexy Ai"
 }
 
 CB_PERSONA_PREFIX = "persona_"

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # --- OpenRouter ---
     OPENROUTER_API_KEY: str
-    OPENROUTER_TEXT_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"  # default free model
+    OPENROUTER_TEXT_MODEL: str = "google/gemma-2-9b-it:free"  # default free model
 
     # --- Database ---
     DB_PATH: str = "bot_database.db"

@@ -15,7 +15,7 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_TEXT_MODEL
-        value: meta-llama/llama-3.3-70b-instruct:free
+        value: google/gemma-2-9b-it:free
       - key: DB_PATH
         value: bot_database.db
       - key: YOUTUBE_ANALYSER_BOT

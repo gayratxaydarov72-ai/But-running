@@ -291,6 +291,7 @@ class YouTubeService:
             "noplaylist": True,
             "outtmpl": os.path.join(self.download_dir, f"%(id)s_{uuid.uuid4().hex[:6]}.%(ext)s"),
             "socket_timeout": 30,
+            "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
         }
         if os.path.exists("cookies.txt"):
             opts["cookiefile"] = "cookies.txt"

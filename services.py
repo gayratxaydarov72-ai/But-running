@@ -1,7 +1,7 @@
 """
 services.py
 External integrations:
-    - GeminiService: text chat + vision via google-generativeai
+    - OpenRouterService: text chat via OpenRouter API and image generation via pollinations.ai
     - YouTubeService: search / download / transcript via yt-dlp
     - ZipService: in-memory ZIP / file packager for AI-generated code
 
@@ -20,16 +20,16 @@ import uuid
 import zipfile
 from dataclasses import dataclass, field
 
-import google.generativeai as genai
-import yt_dlp
+import urllib.parse
+import urllib.request
+import json
+from openai import AsyncOpenAI
 
 from config import settings
 
 logger = logging.getLogger(__name__)
 
 os.makedirs(settings.DOWNLOAD_DIR, exist_ok=True)
-
-genai.configure(api_key=settings.GEMINI_API_KEY)
 
 
 
@@ -177,12 +177,15 @@ def wants_file_output(prompt: str) -> bool:
 
 
 # ------------------------------------------------------------------ #
-# Gemini service
+# OpenRouter / AI service
 # ------------------------------------------------------------------ #
-class GeminiService:
+class OpenRouterService:
     def __init__(self):
-        self.text_model_name = settings.GEMINI_TEXT_MODEL
-        self.vision_model_name = settings.GEMINI_VISION_MODEL
+        self.text_model_name = settings.OPENROUTER_TEXT_MODEL
+        self.client = AsyncOpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=settings.OPENROUTER_API_KEY,
+        )
 
     async def chat(self, history: list[dict], user_prompt: str, persona: str = "adaptive") -> str:
         """
@@ -190,67 +193,78 @@ class GeminiService:
         Returns the model's text reply.
         """
         system_instruction = PERSONA_PROMPTS.get(persona, PERSONA_PROMPTS["adaptive"])
+        
+        # OpenRouter (OpenAI-compatible) messages format:
+        messages = [{"role": "system", "content": system_instruction}]
+        
+        for msg in history:
+            role = "assistant" if msg["role"] == "model" else "user"
+            messages.append({"role": role, "content": msg["parts"][0]})
+            
+        messages.append({"role": "user", "content": user_prompt})
 
-        def _run():
-            model = genai.GenerativeModel(
-                model_name=self.text_model_name,
-                system_instruction=system_instruction,
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.text_model_name,
+                messages=messages,
             )
-            chat = model.start_chat(history=history)
-            response = chat.send_message(user_prompt)
-            return response.text
+            return response.choices[0].message.content
+        except Exception as e:
+            logger.exception("OpenRouter chat error")
+            return f"⚠️ AI bilan ulanishda xatolik: {e}"
 
+    async def generate_image(self, prompt: str) -> tuple[bool, bytes | str]:
+        """
+        Generates an image based on the prompt using pollinations.ai (free, no key).
+        Returns (success, image_bytes_or_error_message)
+        """
+        def _run():
+            try:
+                encoded_prompt = urllib.parse.quote(prompt)
+                url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=1024&nologo=true"
+                req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    return True, resp.read()
+            except Exception as e:
+                return False, f"⚠️ Rasm yaratishda xatolik: {e}"
+                
         try:
             return await asyncio.to_thread(_run)
         except Exception as e:
-            logger.exception("Gemini chat error")
-            return f"⚠️ Gemini AI xatosi: {e}"
-
-    async def analyze_image(self, image_bytes: bytes, prompt: str, persona: str = "adaptive") -> str:
-        system_instruction = PERSONA_PROMPTS.get(persona, PERSONA_PROMPTS["adaptive"])
-
-        def _run():
-            model = genai.GenerativeModel(
-                model_name=self.vision_model_name,
-                system_instruction=system_instruction,
-            )
-            image_part = {"mime_type": "image/jpeg", "data": image_bytes}
-            response = model.generate_content([prompt, image_part])
-            return response.text
-
-        try:
-            return await asyncio.to_thread(_run)
-        except Exception as e:
-            logger.exception("Gemini vision error")
-            return f"⚠️ Rasm tahlilida xatolik: {e}"
+            logger.exception("Image generation error")
+            return False, f"⚠️ Kutilmagan xatolik: {e}"
 
     async def summarize_transcript(self, transcript: str, video_title: str) -> str:
-        def _run():
-            model = genai.GenerativeModel(
-                model_name=self.text_model_name,
-                system_instruction=(
-                    "Siz professional video konspekt tayyorlovchi AI siz. Berilgan "
-                    "xom transkript asosida aniq va tartibli konspekt/summary "
-                    "tuzing: asosiy fikrlar, ro'yxat (bullet points) va qisqa xulosa "
-                    "bilan. " + UZBEK_ONLY_RULE
-                ),
-            )
-            # Guard against extremely long transcripts (Gemini has token limits)
-            truncated = transcript[:45000]
-            response = model.generate_content(
-                f"Video sarlavhasi: {video_title}\n\nTranskript:\n{truncated}\n\n"
-                "Yuqoridagi video uchun qisqacha va tushunarli konspekt/summary yoz."
-            )
-            return response.text
-
+        system_instruction = (
+            "Siz professional video konspekt tayyorlovchi AI siz. Berilgan "
+            "xom transkript asosida aniq va tartibli konspekt/summary "
+            "tuzing: asosiy fikrlar, ro'yxat (bullet points) va qisqa xulosa "
+            "bilan. " + UZBEK_ONLY_RULE
+        )
+        
+        truncated = transcript[:45000]
+        prompt = (
+            f"Video sarlavhasi: {video_title}\n\nTranskript:\n{truncated}\n\n"
+            "Yuqoridagi video uchun qisqacha va tushunarli konspekt/summary yoz."
+        )
+        
+        messages = [
+            {"role": "system", "content": system_instruction},
+            {"role": "user", "content": prompt}
+        ]
+        
         try:
-            return await asyncio.to_thread(_run)
+            response = await self.client.chat.completions.create(
+                model=self.text_model_name,
+                messages=messages,
+            )
+            return response.choices[0].message.content
         except Exception as e:
-            logger.exception("Gemini summarize error")
+            logger.exception("OpenRouter summarize error")
             return f"⚠️ Konspekt tayyorlashda xatolik: {e}"
 
 
-gemini_service = GeminiService()
+openrouter_service = OpenRouterService()
 
 
 # ------------------------------------------------------------------ #
@@ -270,13 +284,16 @@ class YouTubeService:
         self.download_dir = settings.DOWNLOAD_DIR
 
     def _base_opts(self) -> dict:
-        return {
+        opts = {
             "quiet": True,
             "no_warnings": True,
             "noplaylist": True,
             "outtmpl": os.path.join(self.download_dir, f"%(id)s_{uuid.uuid4().hex[:6]}.%(ext)s"),
             "socket_timeout": 30,
         }
+        if os.path.exists("cookies.txt"):
+            opts["cookiefile"] = "cookies.txt"
+        return opts
 
     async def search_and_download_video(self, query: str) -> DownloadResult:
         def _run() -> DownloadResult:
@@ -360,6 +377,10 @@ class YouTubeService:
         """Extract subtitles/auto-captions text (no video download) for summary."""
 
         def _run() -> DownloadResult:
+            # Fayl nomini generatsiya qilamiz
+            temp_id = uuid.uuid4().hex[:8]
+            outtmpl = os.path.join(self.download_dir, f"sub_{temp_id}")
+            
             opts = {
                 "quiet": True,
                 "no_warnings": True,
@@ -367,8 +388,12 @@ class YouTubeService:
                 "writesubtitles": True,
                 "writeautomaticsub": True,
                 "subtitleslangs": ["en", "uz", "ru"],
+                "outtmpl": outtmpl, # subtitr shu nom bilan saqlanadi (yt-dlp avtomat .en.vtt kabi qoshadi)
                 "socket_timeout": 30,
             }
+            if os.path.exists("cookies.txt"):
+                opts["cookiefile"] = "cookies.txt"
+
             try:
                 with yt_dlp.YoutubeDL(opts) as ydl:
                     info = ydl.extract_info(url, download=False)
@@ -378,15 +403,7 @@ class YouTubeService:
                     auto_subs = info.get("automatic_captions") or {}
                     candidates = {**auto_subs, **subs}
 
-                    lang = None
-                    for preferred in ("en", "uz", "ru"):
-                        if preferred in candidates:
-                            lang = preferred
-                            break
-                    if lang is None and candidates:
-                        lang = next(iter(candidates))
-
-                    if lang is None:
+                    if not candidates:
                         # fall back to description if no captions available at all
                         description = info.get("description", "")
                         if description:
@@ -396,21 +413,25 @@ class YouTubeService:
                             )
                         return DownloadResult(success=False, error="Bu videoda subtitr/transkript topilmadi.")
 
-                    sub_url = None
-                    for fmt in candidates[lang]:
-                        if fmt.get("ext") in ("vtt", "srv1", "srt"):
-                            sub_url = fmt.get("url")
-                            break
-                    if not sub_url and candidates[lang]:
-                        sub_url = candidates[lang][0].get("url")
+                    # yt-dlp faylni yuklab olishi uchun endi download=True qilamiz (lekin skip_download sabab faqat subtitr tushadi)
+                    ydl.download([url])
 
-                    if not sub_url:
-                        return DownloadResult(success=False, error="Subtitr manzili topilmadi.")
-
-                    import urllib.request
-
-                    with urllib.request.urlopen(sub_url, timeout=30) as resp:
-                        raw = resp.read().decode("utf-8", errors="ignore")
+                    # Endi diskdan .vtt yoki boshqa formatdagi subtitr faylini qidiramiz
+                    import glob
+                    downloaded_subs = glob.glob(f"{outtmpl}*")
+                    if not downloaded_subs:
+                        return DownloadResult(success=False, error="Subtitr fayli diskka saqlanmadi (katta ehtimol bilan topilmadi).")
+                        
+                    sub_file = downloaded_subs[0]
+                    with open(sub_file, "r", encoding="utf-8", errors="ignore") as f:
+                        raw = f.read()
+                        
+                    # Yig'ishtirib olamiz
+                    for f in downloaded_subs:
+                        try:
+                            os.remove(f)
+                        except OSError:
+                            pass
 
                     text = _clean_vtt(raw)
                     return DownloadResult(success=True, title=title, extra={"transcript": text, "source": "captions"})

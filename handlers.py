@@ -44,7 +44,7 @@ from keyboards import (
     settings_kb,
     youtube_hub_kb,
 )
-from services import gemini_service, wants_file_output, youtube_service, zip_service
+from services import openrouter_service, wants_file_output, youtube_service, zip_service
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +117,7 @@ async def show_help(message: Message):
         "ℹ️ <b>Yordam</b>\n\n"
         "🤖 AI Chat — Hub Ai bilan erkin suhbat, kod so'rasangiz kod, "
         "\"zip/fayl\" desangiz tayyor loyiha arxivi olasiz.\n"
-        "👁 Rasmni Tahlil Qilish — rasm yuboring (xato, masala, obyekt).\n"
+        "🖼 Rasm Yaratish — matn yozib rasm generatsiya qiling.\n"
         "🌐 YouTube Hub — video/audio qidirish, yuklash va konspekt.\n"
         "👤 Profil — statistikangiz.\n"
         "⚙️ Sozlamalar — AI xarakterini tanlang.",
@@ -208,7 +208,7 @@ async def handle_ai_chat_message(message: Message, state: FSMContext, bot: Bot):
     persona = await db.get_persona(message.from_user.id)
 
     async with ChatActionSender.typing(chat_id=message.chat.id, bot=bot):
-        reply_text = await gemini_service.chat(history, user_prompt, persona)
+        reply_text = await openrouter_service.chat(history, user_prompt, persona)
 
     await db.log_request(message.from_user.id, "ai_chat")
 
@@ -245,44 +245,41 @@ async def _send_long_message(message: Message, text: str, chunk_size: int = 4000
 
 
 # ==================================================================== #
-# VISION (image analysis)
+# VISION -> IMAGE GENERATION
 # ==================================================================== #
 @router.message(F.text == BTN_VISION)
 async def start_vision(message: Message, state: FSMContext):
     await state.set_state(VisionStates.waiting_prompt)
     await message.answer(
-        "👁 Tahlil qilinishi kerak bo'lgan rasmni yuboring "
-        "(kod xatosi, matematik masala, biror obyekt va h.k.).",
+        "🖼 Yaratmoqchi bo'lgan rasmingizni tasvirlab bering (masalan: 'cyberpunk shaharda uchayotgan mashina').",
         reply_markup=cancel_kb(),
     )
 
 
-@router.message(StateFilter(VisionStates.waiting_prompt), F.photo)
-@router.message(F.photo)
-async def handle_photo(message: Message, state: FSMContext, bot: Bot):
+@router.message(StateFilter(VisionStates.waiting_prompt), F.text, ~F.text.startswith("/"))
+async def handle_image_prompt(message: Message, state: FSMContext, bot: Bot):
     if await _is_user_banned(message.from_user.id):
         await message.answer("🚫 Siz botdan foydalanishdan bloklangansiz.")
         return
 
-    caption = message.caption or (
-        "Ushbu rasmni batafsil tahlil qil: agar bu kod xatosi bo'lsa xatoni tushuntir "
-        "va yechim ber; agar matematik masala bo'lsa yechib ber; aks holda rasm "
-        "mazmunini tushuntir."
-    )
-    persona = await db.get_persona(message.from_user.id)
+    prompt = message.text
 
-    photo = message.photo[-1]
-    file = await bot.get_file(photo.file_id)
-    file_bytes_io = await bot.download_file(file.file_path)
-    image_bytes = file_bytes_io.read()
+    await message.answer("⏳ Rasm yaratilmoqda, kuting...")
+    async with ChatActionSender.upload_photo(chat_id=message.chat.id, bot=bot):
+        success, result = await openrouter_service.generate_image(prompt)
 
-    async with ChatActionSender.typing(chat_id=message.chat.id, bot=bot):
-        result = await gemini_service.analyze_image(image_bytes, caption, persona)
-
-    await db.log_request(message.from_user.id, "vision")
+    await db.log_request(message.from_user.id, "image_generation")
     await state.clear()
-    await _send_long_message(message, result)
-    await message.answer("Yana rasm yuborishingiz mumkin, yoki menyudan boshqa bo'limni tanlang.", reply_markup=main_menu_kb())
+    
+    if success:
+        await message.answer_photo(
+            BufferedInputFile(result, filename="generated.jpg"),
+            caption="🎨 Sizning rasmingiz tayyor!"
+        )
+    else:
+        await message.answer(result)
+        
+    await message.answer("Yana rasm yaratishingiz mumkin, yoki menyudan boshqa bo'limni tanlang.", reply_markup=main_menu_kb())
 
 
 # ==================================================================== #
@@ -412,7 +409,7 @@ async def yt_do_summary(message: Message, state: FSMContext, bot: Bot):
             return
 
         transcript = transcript_result.extra.get("transcript", "")
-        summary = await gemini_service.summarize_transcript(transcript, transcript_result.title or "Video")
+        summary = await openrouter_service.summarize_transcript(transcript, transcript_result.title or "Video")
 
     await db.log_request(message.from_user.id, "youtube_summary")
     await state.clear()

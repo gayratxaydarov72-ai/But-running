@@ -23,7 +23,7 @@ from config import settings
 # Main persistent reply keyboard (4 rows x 2 buttons)
 # ------------------------------------------------------------------ #
 BTN_AI_CHAT = "🤖 AI Chat"
-BTN_VISION = "👁 Rasmni Tahlil Qilish"
+BTN_VISION = "🖼 Rasm Yaratish"
 BTN_YOUTUBE = "🌐 YouTube Hub"
 BTN_HELP = "🆘 Yordam"
 BTN_STATS = "📊 Statistika"

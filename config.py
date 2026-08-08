@@ -12,10 +12,9 @@ class Settings(BaseSettings):
     BOT_TOKEN: str
     ADMIN_ID: int
 
-    # --- Google Gemini ---
-    GEMINI_API_KEY: str
-    GEMINI_TEXT_MODEL: str = "inclusionai/ling-3.0-tiny:free"  # 3.5-turbo is text-only, 3.5-flash is multimodal
-    GEMINI_VISION_MODEL: str = "gemini-3.5-flash-lite"  # 1.5-flash is natively multimodal
+    # --- OpenRouter ---
+    OPENROUTER_API_KEY: str
+    OPENROUTER_TEXT_MODEL: str = "google/gemini-2.0-flash-lite-preview-02-05:free"  # default free model
 
     # --- Database ---
     DB_PATH: str = "bot_database.db"

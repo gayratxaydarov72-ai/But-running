@@ -12,12 +12,10 @@ services:
         sync: false
       - key: ADMIN_ID
         sync: false
-      - key: GEMINI_API_KEY
+      - key: OPENROUTER_API_KEY
         sync: false
-      - key: GEMINI_TEXT_MODEL
-        value: gemini-1.5-flash
-      - key: GEMINI_VISION_MODEL
-        value: gemini-1.5-flash
+      - key: OPENROUTER_TEXT_MODEL
+        value: google/gemini-2.0-flash-lite-preview-02-05:free
       - key: DB_PATH
         value: bot_database.db
       - key: YOUTUBE_ANALYSER_BOT

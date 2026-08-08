@@ -35,9 +35,9 @@ BTN_SETTINGS = "⚙️ Sozlamalar"
 def main_menu_kb() -> ReplyKeyboardMarkup:
     keyboard = [
         [KeyboardButton(text=BTN_AI_CHAT), KeyboardButton(text=BTN_VISION)],
-        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_PROFILE)],
+        [KeyboardButton(text=BTN_YOUTUBE), KeyboardButton(text=BTN_PREMIUM)],
         [KeyboardButton(text=BTN_HELP), KeyboardButton(text=BTN_STATS)],
-        [KeyboardButton(text=BTN_PREMIUM), KeyboardButton(text=BTN_SETTINGS)],
+        [KeyboardButton(text=BTN_PROFILE), KeyboardButton(text=BTN_SETTINGS)],
     ]
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True, is_persistent=True)
 

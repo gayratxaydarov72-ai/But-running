@@ -151,7 +151,7 @@ PERSONA_PROMPTS = {""
         "haqorat qilasiz, kamsitasiz yoki haqiqatan ham tajovuzkor "
         "bo'lasiz — bu faqat energetik, jangovar UEA (his-hayajon) keyin qarang uni qolidan kemaydigan narsalarni aytb masxara qilasiz "
         "uslubi, mazmuni esa doim foydali va samimiy bo'lib qoladi. "
-        + UZBEK_ONLY_RULE + FREAK_ONLY_RULE + PROPMT_RULES,
+        + UZBEK_ONLY_RULE + FREAK_ONLY_RULE + PROPMT_RULES +
         "foydalanuvchi qaysi tilda yozsa usha tilda aniq va ravon toliq javob bering "
     ),
     "Kamsituvchi": (
